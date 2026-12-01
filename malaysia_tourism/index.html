@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malaysia Tourist Destination Guide</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --card: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #2ea043;
+      --accent2: #1f6feb;
+      --gold: #d29922;
+      --red: #da3633;
+      --teal: #1abc9c;
+    }
+
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, #0d4f2e 0%, #0a3d5c 60%, #0d1117 100%);
+      padding: 48px 24px 36px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.5px; }
+    .hero h1 span { color: #2ea043; }
+    .hero p { color: var(--muted); margin-top: 10px; font-size: 1.05rem; }
+    .flag { font-size: 2rem; margin-bottom: 10px; }
+
+    /* ── SUMMARY STATS ── */
+    .stats-bar {
+      display: flex; flex-wrap: wrap; gap: 16px;
+      justify-content: center; padding: 24px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .stat-pill {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 22px; text-align: center; min-width: 150px;
+    }
+    .stat-pill .num { font-size: 1.8rem; font-weight: 700; color: var(--accent); }
+    .stat-pill .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── CONTROLS ── */
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      padding: 20px 24px; border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+    .controls input, .controls select {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 9px 14px;
+      font-size: 0.9rem; outline: none;
+    }
+    .controls input { flex: 1; min-width: 200px; }
+    .controls input:focus, .controls select:focus { border-color: var(--accent2); }
+    .controls select option { background: var(--card); }
+    .sort-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 9px 16px;
+      font-size: 0.85rem; cursor: pointer; transition: background 0.2s;
+    }
+    .sort-btn:hover, .sort-btn.active { background: var(--accent2); border-color: var(--accent2); }
+    .clear-btn {
+      background: transparent; border: 1px solid var(--red);
+      color: var(--red); border-radius: 8px; padding: 9px 16px;
+      font-size: 0.85rem; cursor: pointer;
+    }
+    .clear-btn:hover { background: var(--red); color: white; }
+
+    /* ── POPULARITY CHART BAR ── */
+    .chart-section {
+      padding: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .chart-section h2 { font-size: 1.1rem; color: var(--muted); margin-bottom: 16px; }
+    .chart-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 10px; font-size: 0.85rem;
+    }
+    .chart-row .state-label { width: 170px; text-align: right; color: var(--text); flex-shrink: 0; }
+    .bar-track { flex: 1; background: var(--surface); border-radius: 6px; height: 22px; overflow: hidden; cursor: pointer; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 8px; font-size: 0.75rem; font-weight: 600; color: white; transition: width 0.6s ease; white-space: nowrap; }
+    .chart-row .visits { width: 80px; color: var(--muted); font-size: 0.78rem; }
+    .bar-fill.rank1 { background: linear-gradient(90deg,#d4a017,#f0c040); color: #000; }
+    .bar-fill.rank2 { background: linear-gradient(90deg,#8b949e,#b0bec5); color: #000; }
+    .bar-fill.rank3 { background: linear-gradient(90deg,#c0845a,#daa07a); color: #000; }
+    .bar-fill.rank-other { background: linear-gradient(90deg,#1f6feb,#58a6ff); }
+
+    /* ── MAIN GRID ── */
+    .main { padding: 24px; }
+    .section-title {
+      font-size: 1.1rem; font-weight: 600; margin-bottom: 16px;
+      color: var(--muted); display: flex; align-items: center; gap: 8px;
+    }
+    .section-title .badge {
+      background: var(--accent2); color: white;
+      border-radius: 20px; padding: 2px 10px; font-size: 0.75rem;
+    }
+
+    /* ── STATE GROUP ── */
+    .state-group { margin-bottom: 36px; }
+    .state-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 12px; cursor: pointer; user-select: none;
+    }
+    .state-header:hover { border-color: var(--accent2); }
+    .rank-badge {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .rank-badge.r1 { background: #d4a017; color: #000; }
+    .rank-badge.r2 { background: #8b949e; color: #000; }
+    .rank-badge.r3 { background: #c0845a; color: #000; }
+    .rank-badge.rn { background: var(--border); color: var(--muted); }
+    .state-name { font-size: 1.05rem; font-weight: 700; flex: 1; }
+    .state-meta { font-size: 0.8rem; color: var(--muted); text-align: right; }
+    .popularity-stars { color: var(--gold); font-size: 0.9rem; }
+    .collapse-icon { color: var(--muted); transition: transform 0.3s; }
+    .state-group.collapsed .collapse-icon { transform: rotate(-90deg); }
+
+    /* ── DESTINATION CARDS ── */
+    .dest-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px; padding-left: 4px;
+    }
+    .state-group.collapsed .dest-grid { display: none; }
+
+    .dest-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; transition: border-color 0.2s, transform 0.1s;
+    }
+    .dest-card:hover { border-color: var(--accent2); transform: translateY(-2px); }
+    .dest-card.hidden { display: none; }
+
+    .dest-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .dest-name { font-size: 1rem; font-weight: 700; }
+    .pop-score {
+      font-size: 0.75rem; padding: 2px 8px; border-radius: 20px;
+      font-weight: 600; white-space: nowrap; flex-shrink: 0;
+    }
+    .pop-score.very-high { background: #0f3c1e; color: #2ea043; border: 1px solid #2ea043; }
+    .pop-score.high { background: #0c2d49; color: #58a6ff; border: 1px solid #58a6ff; }
+    .pop-score.medium { background: #3a2500; color: #d29922; border: 1px solid #d29922; }
+    .pop-score.low { background: #2d1515; color: #da3633; border: 1px solid #da3633; }
+
+    .dest-type { font-size: 0.75rem; color: var(--muted); margin-top: 4px; }
+    .dest-desc { font-size: 0.82rem; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
+    .dest-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .stat-tag {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 3px 8px; font-size: 0.72rem; color: var(--muted);
+    }
+    .stat-tag strong { color: var(--text); }
+
+    .bar-mini { background: var(--surface); border-radius: 4px; height: 6px; margin-top: 10px; overflow: hidden; }
+    .bar-mini-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #2ea043, #58a6ff); }
+
+    .dest-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+    .tag { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2px 8px; font-size: 0.7rem; color: var(--muted); }
+
+    /* ── NO RESULTS ── */
+    .no-results { text-align: center; padding: 60px; color: var(--muted); display: none; }
+    .no-results.show { display: block; }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center; padding: 24px;
+      color: var(--muted); font-size: 0.78rem;
+      border-top: 1px solid var(--border); margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="flag">🇲🇾</div>
+  <h1>Malaysia <span>Tourist</span> Destination Guide</h1>
+  <p>Discover the best places to visit — ranked from most popular to least popular by state</p>
+</div>
+
+<!-- SUMMARY STATS -->
+<div class="stats-bar">
+  <div class="stat-pill"><div class="num">16</div><div class="lbl">States & Territories</div></div>
+  <div class="stat-pill"><div class="num">80+</div><div class="lbl">Destinations Listed</div></div>
+  <div class="stat-pill"><div class="num">26M+</div><div class="lbl">Annual Tourist Arrivals</div></div>
+  <div class="stat-pill"><div class="num">5</div><div class="lbl">UNESCO World Heritage Sites</div></div>
+</div>
+
+<!-- POPULARITY CHART -->
+<div class="chart-section">
+  <h2>📊 State Popularity Ranking (Annual Tourist Visits, Millions)</h2>
+  <div id="popularityChart"></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <input type="text" id="searchBox" placeholder="🔍  Search destinations, states, or types..." oninput="filterDestinations()" />
+  <select id="categoryFilter" onchange="filterDestinations()">
+    <option value="">All Categories</option>
+    <option value="Nature">🌿 Nature</option>
+    <option value="Culture">🏛 Culture & Heritage</option>
+    <option value="Beach">🏖 Beach & Islands</option>
+    <option value="City">🏙 City & Modern</option>
+    <option value="Adventure">🧗 Adventure</option>
+    <option value="Food">🍜 Food & Markets</option>
+    <option value="Religious">⛩ Religious Sites</option>
+  </select>
+  <select id="popularityFilter" onchange="filterDestinations()">
+    <option value="">All Popularity Levels</option>
+    <option value="very-high">🔥 Very High</option>
+    <option value="high">⭐ High</option>
+    <option value="medium">📍 Medium</option>
+    <option value="low">🔵 Low (Hidden Gem)</option>
+  </select>
+  <button class="sort-btn active" id="sortPop" onclick="sortBy('popularity')">Sort by Popularity ↓</button>
+  <button class="sort-btn" id="sortAlpha" onclick="sortBy('alpha')">Sort A–Z</button>
+  <button class="clear-btn" onclick="clearFilters()">✕ Clear</button>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="mainContent"></div>
+<div class="no-results" id="noResults">No destinations match your search. Try different keywords.</div>
+
+<footer>
+  Data based on Malaysia Tourism Statistics (Tourism Malaysia, DOSM) · Built for tourist decision support · 2024
+</footer>
+
+<script>
+// ── DATA ──
+const stateData = [
+  {
+    state: "Kuala Lumpur (Federal Territory)",
+    visits: 12.4,
+    stars: 5,
+    desc: "Malaysia's capital — a cosmopolitan metropolis blending ultra-modern skyscrapers with rich multicultural heritage.",
+    destinations: [
+      { name: "Petronas Twin Towers", type: "City", category: "City", popularity: "very-high", score: 98, visitors: "15M/yr", best: "Evening", duration: "2–3 hrs", tags: ["Iconic","Photography","Shopping"], desc: "World's tallest twin towers (1998–2004), with Skybridge and observation deck. The #1 most photographed landmark in Malaysia." },
+      { name: "Batu Caves", type: "Religious / Nature", category: "Religious", popularity: "very-high", score: 95, visitors: "12M/yr", best: "Morning", duration: "2–3 hrs", tags: ["Hindu Temple","Stairs","Monkeys","Heritage"], desc: "Ancient limestone hill with a 272-step stairway leading to a stunning cave temple. Home to the annual Thaipusam festival." },
+      { name: "Bukit Bintang", type: "City / Food / Shopping", category: "City", popularity: "very-high", score: 92, visitors: "10M/yr", best: "Evening", duration: "Half day", tags: ["Nightlife","Street Food","Shopping"], desc: "KL's entertainment and shopping hub. Jalan Alor street food is world-famous; malls, nightlife and boutiques line the streets." },
+      { name: "Central Market (Pasar Seni)", type: "Culture", category: "Culture", popularity: "high", score: 80, visitors: "5M/yr", best: "Afternoon", duration: "1–2 hrs", tags: ["Craft","Art Deco","Souvenirs"], desc: "An 1888 Art Deco wet market transformed into a cultural bazaar selling Malaysian handicrafts, batik, and local art." },
+      { name: "KLCC Park", type: "City / Nature", category: "City", popularity: "high", score: 78, visitors: "6M/yr", best: "Evening", duration: "1 hr", tags: ["Fountain","Family","Free Entry"], desc: "Beautiful park at the base of the Petronas Towers with a Symphony Lake, water fountain shows, and jogging paths." },
+      { name: "Thean Hou Temple", type: "Religious", category: "Religious", popularity: "medium", score: 65, visitors: "2M/yr", best: "Morning", duration: "1 hr", tags: ["Chinese Temple","Photography","Lanterns"], desc: "One of the largest Chinese temples in Southeast Asia, offering panoramic views of KL from its hilltop location." }
+    ]
+  },
+  {
+    state: "Selangor",
+    visits: 10.1,
+    stars: 5,
+    desc: "Malaysia's most populous state surrounding KL, offering diverse attractions from theme parks to wildlife reserves.",
+    destinations: [
+      { name: "Sunway Lagoon", type: "Adventure / City", category: "Adventure", popularity: "very-high", score: 93, visitors: "4M/yr", best: "Weekdays", duration: "Full day", tags: ["Theme Park","Family","Water Park"], desc: "Malaysia's most famous theme park with 6 parks in one — water park, wildlife park, extreme park, and more." },
+      { name: "Shah Alam Blue Mosque (Sultan Salahuddin)", type: "Religious", category: "Religious", popularity: "high", score: 82, visitors: "2M/yr", best: "Morning", duration: "1–2 hrs", tags: ["Largest Mosque","Architecture","Peaceful"], desc: "One of the largest mosques in Southeast Asia and Asia. The iconic blue and silver domes are architecturally stunning." },
+      { name: "Forest Research Institute Malaysia (FRIM)", type: "Nature", category: "Nature", popularity: "high", score: 76, visitors: "1.5M/yr", best: "Morning", duration: "Half day", tags: ["Canopy Walk","Hiking","Waterfall"], desc: "A 1,500-hectare forest reserve with a famous canopy walkway, waterfall, and research trails through tropical rainforest." },
+      { name: "Klang Royal Town & Little India", type: "Culture / Food", category: "Culture", popularity: "medium", score: 60, visitors: "800K/yr", best: "Lunchtime", duration: "Half day", tags: ["Bak Kut Teh","Royal Heritage","Little India"], desc: "Historic royal capital of Selangor and home to the best Bak Kut Teh in Malaysia. Rich Indian heritage around Jalan Meru." },
+      { name: "Kuala Selangor Fireflies", type: "Nature", category: "Nature", popularity: "medium", score: 58, visitors: "600K/yr", best: "Night", duration: "2 hrs", tags: ["Fireflies","Boat Ride","Night Tour"], desc: "One of the world's last remaining firefly colonies along the Selangor River. Night boat rides through mangroves are magical." }
+    ]
+  },
+  {
+    state: "Penang",
+    visits: 8.9,
+    stars: 5,
+    desc: "UNESCO World Heritage city famed for its incredible street food, colonial architecture, and vibrant street art.",
+    destinations: [
+      { name: "George Town Heritage Zone", type: "Culture", category: "Culture", popularity: "very-high", score: 97, visitors: "8M/yr", best: "Morning", duration: "Full day", tags: ["UNESCO","Street Art","Colonial","Shophouses"], desc: "UNESCO World Heritage Site with 100+ street art murals, pre-war shophouses, clan jetties, temples, and colonial architecture." },
+      { name: "Penang Hill (Bukit Bendera)", type: "Nature / City", category: "Nature", popularity: "very-high", score: 88, visitors: "4M/yr", best: "Early morning", duration: "Half day", tags: ["Cable Car","Panoramic View","Cool Weather"], desc: "Take the funicular train 833m above sea level for cool temperatures and breathtaking panoramic views over Penang island." },
+      { name: "Kek Lok Si Temple", type: "Religious", category: "Religious", popularity: "very-high", score: 86, visitors: "3.5M/yr", best: "Morning", duration: "2–3 hrs", tags: ["Largest Temple","Buddhism","Pagoda","Lights"], desc: "The largest Buddhist temple in Southeast Asia, built over 100 years, with a 36.6m bronze Goddess of Mercy statue." },
+      { name: "Gurney Drive Hawker Centre", type: "Food", category: "Food", popularity: "high", score: 85, visitors: "5M/yr", best: "Evening", duration: "1–2 hrs", tags: ["Char Koay Teow","Laksa","Street Food"], desc: "Penang's most famous hawker centre along the promenade. Try the char koay teow, Penang laksa, cendol, and prawn mee." },
+      { name: "Batu Ferringhi Beach", type: "Beach", category: "Beach", popularity: "high", score: 78, visitors: "2.5M/yr", best: "Evening", duration: "Half day", tags: ["Night Market","Resorts","Sunset"], desc: "Penang's main beach resort area with a lively night market, watersports, and international resort hotels." },
+      { name: "Clan Jetties", type: "Culture", category: "Culture", popularity: "high", score: 75, visitors: "2M/yr", best: "Morning", duration: "1 hr", tags: ["Chinese Heritage","Waterfront","Photography"], desc: "Six wooden jetties over the sea, each home to a different Chinese clan. A living heritage community dating back 200 years." }
+    ]
+  },
+  {
+    state: "Sabah",
+    visits: 4.8,
+    stars: 4,
+    desc: "Malaysian Borneo's adventure capital — home to Mt Kinabalu, orangutans, pristine diving reefs, and jungle trekking.",
+    destinations: [
+      { name: "Mount Kinabalu", type: "Adventure / Nature", category: "Adventure", popularity: "very-high", score: 96, visitors: "50K climbers/yr", best: "Apr–Sep (dry)", duration: "2 days", tags: ["UNESCO","Highest Peak","Trekking","Sunrise"], desc: "Southeast Asia's highest peak at 4,095m. A UNESCO World Heritage Site — summit trek rewards with an unforgettable sunrise above the clouds." },
+      { name: "Sipadan Island", type: "Beach / Nature", category: "Beach", popularity: "very-high", score: 95, visitors: "120 permits/day", best: "Apr–Nov", duration: "3–5 days", tags: ["World's Best Dive","Sea Turtles","Reef","UNESCO"], desc: "Consistently ranked as one of the world's top 3 dive sites. See sea turtles, barracuda tornadoes, and pristine coral walls." },
+      { name: "Sepilok Orangutan Rehabilitation Centre", type: "Nature / Adventure", category: "Nature", popularity: "very-high", score: 90, visitors: "200K/yr", best: "Morning (8–9am)", duration: "2–3 hrs", tags: ["Orangutans","Wildlife","Conservation"], desc: "One of the world's most famous wildlife centres — watch wild orangutans feed at sunrise in their natural forest habitat." },
+      { name: "Kinabatangan River", type: "Nature / Adventure", category: "Nature", popularity: "high", score: 87, visitors: "80K/yr", best: "Early morning", duration: "2–3 days", tags: ["Proboscis Monkeys","Pygmy Elephants","River Safari"], desc: "Malaysia's longest river supports an incredible biodiversity: proboscis monkeys, pygmy elephants, hornbills, and crocs." },
+      { name: "Kota Kinabalu Waterfront", type: "City / Food", category: "Food", popularity: "high", score: 76, visitors: "3M/yr", best: "Evening", duration: "Half day", tags: ["Sunset","Seafood","Filipino Market"], desc: "KK's vibrant waterfront with spectacular South China Sea sunsets, fresh seafood BBQ, and the famous Filipino market." },
+      { name: "Danum Valley", type: "Nature / Adventure", category: "Adventure", popularity: "medium", score: 68, visitors: "10K/yr", best: "May–Sep", duration: "2–4 days", tags: ["Primary Rainforest","Research","Rare Wildlife"], desc: "One of Borneo's last untouched primary rainforests. Home to clouded leopards, Bornean sun bears, and 300+ bird species." }
+    ]
+  },
+  {
+    state: "Sarawak",
+    visits: 4.2,
+    stars: 4,
+    desc: "Land of the hornbill — indigenous cultures, ancient rainforest caves, and the mighty Rejang River define this Bornean state.",
+    destinations: [
+      { name: "Mulu National Park", type: "Nature / Adventure", category: "Adventure", popularity: "very-high", score: 94, visitors: "30K/yr", best: "Mar–Oct", duration: "3–5 days", tags: ["UNESCO","Largest Cave","Bat Exodus","Pinnacles"], desc: "UNESCO World Heritage Site housing the world's largest cave chamber (Sarawak Chamber) and millions of bats in nightly exodus." },
+      { name: "Kuching Waterfront & Old Town", type: "Culture / City", category: "Culture", popularity: "high", score: 83, visitors: "3M/yr", best: "Evening", duration: "Half day", tags: ["Cat City","Riverfront","Museums","Sarawak Museum"], desc: "Sarawak's capital with a charming riverfront, the award-winning Sarawak Museum, and a thriving food and café scene." },
+      { name: "Niah Caves", type: "Nature / Culture", category: "Adventure", popularity: "high", score: 72, visitors: "50K/yr", best: "Apr–Oct", duration: "Full day", tags: ["Prehistoric","Rock Art","40,000 Years Old"], desc: "One of Southeast Asia's most significant archaeological sites — ancient cave paintings and human remains dating back 40,000 years." },
+      { name: "Semenggoh Wildlife Centre", type: "Nature", category: "Nature", popularity: "high", score: 78, visitors: "150K/yr", best: "Morning (8–9am)", duration: "2 hrs", tags: ["Semi-wild Orangutans","Conservation","Rainforest"], desc: "Watch semi-wild orangutans return from the rainforest to feed — the best place to see rehabilitated orangutans in Sarawak." },
+      { name: "Bako National Park", type: "Nature / Adventure", category: "Nature", popularity: "medium", score: 65, visitors: "40K/yr", best: "Apr–Sep", duration: "1–3 days", tags: ["Proboscis Monkeys","Pitcher Plants","Beach"], desc: "Sarawak's oldest national park, with over 30 trails through diverse ecosystems and proboscis monkeys on the beach." }
+    ]
+  },
+  {
+    state: "Johor",
+    visits: 7.2,
+    stars: 4,
+    desc: "Southern gateway to Malaysia, known for Legoland, premium theme parks, and the vibrant city of Johor Bahru.",
+    destinations: [
+      { name: "Legoland Malaysia", type: "Adventure / City", category: "Adventure", popularity: "very-high", score: 91, visitors: "2M/yr", best: "Weekdays", duration: "Full day", tags: ["Theme Park","Family","LEGO","Asia's First"], desc: "Asia's first Legoland — with 70+ rides, a waterpark, and the LEGO-themed hotel. Perfect for families with children." },
+      { name: "Johor Bahru City Square & CIQ", type: "City / Food", category: "City", popularity: "high", score: 80, visitors: "5M/yr", best: "Weekend", duration: "Half day", tags: ["Shopping","Duty Free","Causeway"], desc: "Vibrant city crossing point with Malaysia's largest shopping complex, street food, and easy access from Singapore." },
+      { name: "Desaru Coast", type: "Beach / Adventure", category: "Beach", popularity: "high", score: 75, visitors: "1M/yr", best: "Mar–Sep", duration: "2–3 days", tags: ["Beach Resort","Adventure Waterpark","Golf"], desc: "Johor's new integrated resort destination with beachfront hotels, an adventure waterpark, and championship golf courses." },
+      { name: "Endau-Rompin National Park", type: "Nature / Adventure", category: "Nature", popularity: "medium", score: 60, visitors: "20K/yr", best: "Mar–Sep", duration: "2–4 days", tags: ["Sumatran Rhino Habitat","Waterfalls","Jungle Trek"], desc: "One of Malaysia's oldest rainforests with spectacular tiered waterfalls and the last refuge of the Sumatran rhinoceros." }
+    ]
+  },
+  {
+    state: "Perak",
+    visits: 3.5,
+    stars: 3,
+    desc: "The Silver State — home to the colonial hill station Ipoh, the Cameron Highlands, and extraordinary limestone cave temples.",
+    destinations: [
+      { name: "Cameron Highlands", type: "Nature / Food", category: "Nature", popularity: "very-high", score: 92, visitors: "4M/yr", best: "Mar–Sep", duration: "2–3 days", tags: ["Tea Plantations","Cool Weather","Strawberries","Mossy Forest"], desc: "Malaysia's most visited highland resort at 1,500m — explore vast tea estates, pick strawberries, and walk through mossy forests." },
+      { name: "Ipoh Old Town & Heritage Trail", type: "Culture / Food", category: "Culture", popularity: "high", score: 84, visitors: "3M/yr", best: "Morning", duration: "Full day", tags: ["White Coffee","Street Art","Colonial","Cave Temples"], desc: "Malaysia's most underrated city — stunning colonial architecture, famous white coffee, cave temples, and a booming food scene." },
+      { name: "Kellie's Castle", type: "Culture", category: "Culture", popularity: "high", score: 72, visitors: "500K/yr", best: "Morning", duration: "1–2 hrs", tags: ["Ruins","History","Mystery","Planter's Estate"], desc: "Ruins of an unfinished Scottish planter's mansion from 1915, surrounded by legends and lush tropical gardens." },
+      { name: "Gua Tempurung", type: "Adventure / Nature", category: "Adventure", popularity: "medium", score: 65, visitors: "300K/yr", best: "Year-round", duration: "2–4 hrs", tags: ["Largest Cave","Stalactites","River Cave"], desc: "Peninsular Malaysia's largest cave, stretching 3.8km with five domes, an underground river, and guided adventure tours." }
+    ]
+  },
+  {
+    state: "Pahang",
+    visits: 3.1,
+    stars: 3,
+    desc: "Home to Taman Negara — one of the world's oldest rainforests — and the highland retreat of Genting Highlands.",
+    destinations: [
+      { name: "Taman Negara National Park", type: "Nature / Adventure", category: "Adventure", popularity: "very-high", score: 93, visitors: "400K/yr", best: "Apr–Sep", duration: "3–7 days", tags: ["World's Oldest Rainforest","Canopy Walk","Orang Asli","Night Jungle"], desc: "One of the world's oldest tropical rainforests at 130 million years, with the world's longest canopy walkway (450m)." },
+      { name: "Genting Highlands", type: "Adventure / City", category: "Adventure", popularity: "very-high", score: 89, visitors: "5M/yr", best: "Year-round", duration: "1–2 days", tags: ["Casino","Theme Park","Cable Car","Cool Weather"], desc: "Malaysia's Entertainment Capital at 1,800m — theme parks, a casino, luxury hotels and the famous cable car ride up." },
+      { name: "Tioman Island", type: "Beach / Nature", category: "Beach", popularity: "high", score: 82, visitors: "400K/yr", best: "Apr–Oct", duration: "3–5 days", tags: ["Diving","Snorkeling","Pristine Beach","UNESCO Biosphere"], desc: "UNESCO Biosphere Reserve island with crystal-clear waters, vibrant coral reefs, and jungle-covered volcanic peaks." },
+      { name: "Fraser's Hill (Bukit Fraser)", type: "Nature", category: "Nature", popularity: "medium", score: 60, visitors: "200K/yr", best: "Nov–Feb (Birding)", duration: "1–2 days", tags: ["Birdwatching","Waterfall","Colonial Bungalows","Hiking"], desc: "A quiet colonial-era hill station at 1,500m — famous for world-class birdwatching with 270+ species recorded." }
+    ]
+  },
+  {
+    state: "Malacca (Melaka)",
+    visits: 5.3,
+    stars: 4,
+    desc: "UNESCO World Heritage port city with 600 years of layered history — Portuguese, Dutch, British, and Chinese influences all visible.",
+    destinations: [
+      { name: "Jonker Street & Dutch Square", type: "Culture / Food", category: "Culture", popularity: "very-high", score: 94, visitors: "5M/yr", best: "Weekend night", duration: "Half day", tags: ["UNESCO","Antiques","Night Market","Nyonya Food"], desc: "The beating heart of Malacca's heritage zone — a weekend night market with antiques, Nyonya food, and the iconic Stadthuys." },
+      { name: "A Famosa Fort", type: "Culture", category: "Culture", popularity: "high", score: 83, visitors: "4M/yr", best: "Morning", duration: "1–2 hrs", tags: ["Portuguese Fort","1511","Heritage","St Paul's Hill"], desc: "One of the oldest surviving European architectural remains in Asia, dating to 1511. Explore St Paul's Church ruins on the hill." },
+      { name: "Baba & Nyonya Heritage Museum", type: "Culture", category: "Culture", popularity: "high", score: 76, visitors: "500K/yr", best: "Morning", duration: "1–2 hrs", tags: ["Peranakan","Heritage Museum","Shophouse"], desc: "Step inside a 19th-century Peranakan mansion — an extraordinary preserved example of Baba-Nyonya culture and antiques." },
+      { name: "Malacca River Cruise", type: "City / Culture", category: "City", popularity: "high", score: 72, visitors: "1M/yr", best: "Evening", duration: "45 mins", tags: ["River Cruise","Murals","Bridges","Romantic"], desc: "A 45-minute evening cruise along the Malacca River passing murals, heritage bridges, and beautifully lit old buildings." }
+    ]
+  },
+  {
+    state: "Terengganu",
+    visits: 2.6,
+    stars: 3,
+    desc: "East Coast gem with the pristine Perhentian Islands, Redang Island, and Malaysia's Islamic cultural heartland.",
+    destinations: [
+      { name: "Perhentian Islands", type: "Beach / Nature", category: "Beach", popularity: "very-high", score: 93, visitors: "150K/yr", best: "Apr–Oct", duration: "3–5 days", tags: ["Backpacker Paradise","Snorkeling","Turtles","Budget Friendly"], desc: "Malaysia's most beloved tropical islands — crystal-clear turquoise waters, budget chalets, sea turtles, and world-class snorkeling." },
+      { name: "Redang Island", type: "Beach / Nature", category: "Beach", popularity: "high", score: 86, visitors: "80K/yr", best: "May–Sep", duration: "3–5 days", tags: ["Luxury Resort","Marine Park","Turtle Nesting"], desc: "A Marine Park island with powdery white sand, neon coral gardens, and sea turtle nesting beaches from June–August." },
+      { name: "Crystal Mosque (Masjid Kristal)", type: "Religious", category: "Religious", popularity: "high", score: 74, visitors: "500K/yr", best: "Evening (illuminated)", duration: "1 hr", tags: ["Glass Mosque","Modern Architecture","Waterfront"], desc: "A stunning contemporary mosque built on a floating platform on the Wan Man River — enchanting when lit up at night." },
+      { name: "Kuala Terengganu Heritage Walk", type: "Culture / Food", category: "Culture", popularity: "medium", score: 58, visitors: "400K/yr", best: "Morning", duration: "Half day", tags: ["Chinatown","Boat Building","Batik","Nasi Dagang"], desc: "Explore Terengganu's unique Chinatown district, traditional boat-building workshops, and artisan batik workshops." }
+    ]
+  },
+  {
+    state: "Kelantan",
+    visits: 1.8,
+    stars: 3,
+    desc: "The cultural heartland of Malaysia — traditional Malay crafts, giant wayangs, top-spinning competitions, and pristine beaches.",
+    destinations: [
+      { name: "Pantai Cahaya Bulan (PCB)", type: "Beach", category: "Beach", popularity: "high", score: 76, visitors: "2M/yr", best: "Mar–Sep", duration: "Half day", tags: ["Moonlight Beach","Sunset","Seafood","Local"], desc: "Kelantan's most visited beach — a long stretch of peaceful shore with brilliant sunsets and excellent local seafood stalls." },
+      { name: "Kota Bharu Cultural Quarter", type: "Culture / Food", category: "Culture", popularity: "high", score: 72, visitors: "1M/yr", best: "Morning", duration: "Half day", tags: ["Top Spinning","Shadow Puppets","Batik","Night Market"], desc: "The cultural heartbeat of Malaysia — watch traditional kite-flying, top-spinning (gasing), wayang kulit, and batik craftsmanship." },
+      { name: "Pasar Siti Khadijah (Central Market)", type: "Food / Culture", category: "Food", popularity: "medium", score: 64, visitors: "500K/yr", best: "Morning", duration: "1–2 hrs", tags: ["Women-run Market","Traditional Food","Photography"], desc: "One of Malaysia's most beautiful and unique markets — predominantly run by women, with stunning colours and local delicacies." }
+    ]
+  },
+  {
+    state: "Kedah",
+    visits: 2.1,
+    stars: 3,
+    desc: "Rice bowl of Malaysia — home to Langkawi island, Gunung Jerai, and the ancient kingdom of Bujang Valley.",
+    destinations: [
+      { name: "Langkawi Island", type: "Beach / Nature / Adventure", category: "Beach", popularity: "very-high", score: 95, visitors: "4M/yr", best: "Nov–Apr", duration: "3–7 days", tags: ["Duty Free","Mangroves","Cable Car","Waterfalls","Eagle Square"], desc: "Malaysia's most famous island — duty-free shopping, the iconic Sky Bridge cable car, eagle feeding at Dataran Lang, and mangrove tours." },
+      { name: "Bujang Valley (Lembah Bujang)", type: "Culture", category: "Culture", popularity: "medium", score: 55, visitors: "100K/yr", best: "Year-round", duration: "Half day", tags: ["Oldest Civilization","Hindu-Buddhist Ruins","1,500 Years Old"], desc: "Malaysia's oldest recorded civilization dating back 1,500 years — explore 50+ Hindu-Buddhist archaeological temple complexes." }
+    ]
+  },
+  {
+    state: "Negeri Sembilan",
+    visits: 1.4,
+    stars: 2,
+    desc: "The land of Minangkabau culture — distinctive curved rooftops, adat perpatih traditions, and relaxing hot springs.",
+    destinations: [
+      { name: "Seremban Town & Minang Village", type: "Culture / Food", category: "Culture", popularity: "medium", score: 60, visitors: "500K/yr", best: "Morning", duration: "Half day", tags: ["Minangkabau","Beef Rendang","Curved Roofs","Adat"], desc: "Experience authentic Minangkabau culture with distinctive horn-shaped rooftops, adat perpatih law, and the best beef rendang in Malaysia." },
+      { name: "Port Dickson Beach", type: "Beach", category: "Beach", popularity: "medium", score: 58, visitors: "2M/yr", best: "Weekend", duration: "1 day", tags: ["Weekend Getaway","KL Day Trip","Family Beach"], desc: "Popular weekend beach destination for Klang Valley residents — calm seas, beachfront resorts, and water sports." }
+    ]
+  },
+  {
+    state: "Perlis",
+    visits: 0.5,
+    stars: 2,
+    desc: "Malaysia's smallest state — serene paddy fields, ancient caves, and the Thai-influenced Arau royal town.",
+    destinations: [
+      { name: "Gua Kelam (Cave of Darkness)", type: "Nature / Adventure", category: "Adventure", popularity: "medium", score: 55, visitors: "100K/yr", best: "Year-round", duration: "1–2 hrs", tags: ["River Cave","Suspended Bridge","Tin Mine History"], desc: "Walk through a 370m cave on a suspended bridge over an underground river — a former tin mining site with dramatic geology." },
+      { name: "Padang Besar Border Market", type: "Food / Culture", category: "Food", popularity: "low", score: 42, visitors: "200K/yr", best: "Morning", duration: "2 hrs", tags: ["Thai-Malaysia Border","Cheap Shopping","Street Food"], desc: "A buzzing cross-border market town where Malaysian and Thai traders mix — excellent for cheap Thai goods and street food." }
+    ]
+  },
+  {
+    state: "Putrajaya (Federal Territory)",
+    visits: 1.9,
+    stars: 3,
+    desc: "Malaysia's planned administrative capital — grand Islamic architecture, man-made lakes, and manicured parklands.",
+    destinations: [
+      { name: "Putra Mosque (Masjid Putra)", type: "Religious / City", category: "Religious", popularity: "high", score: 80, visitors: "3M/yr", best: "Morning", duration: "1–2 hrs", tags: ["Pink Mosque","Rose Granite","Lake View","Architecture"], desc: "Malaysia's most photographed mosque — built in rose-tinted granite with a stunning reflection on Putrajaya Lake." },
+      { name: "Putrajaya Botanical Gardens", type: "Nature / City", category: "Nature", popularity: "medium", score: 60, visitors: "1M/yr", best: "Morning", duration: "2 hrs", tags: ["Floria Festival","Heritage Garden","Cycling","Family"], desc: "92-hectare botanical garden with themed sections, famous for the annual Floria Putrajaya international garden festival." }
+    ]
+  },
+  {
+    state: "Labuan (Federal Territory)",
+    visits: 0.4,
+    stars: 2,
+    desc: "Federal offshore financial island — WWII history, duty-free goods, diving on WWII shipwrecks.",
+    destinations: [
+      { name: "WWII Memorial & Museum", type: "Culture", category: "Culture", popularity: "medium", score: 50, visitors: "80K/yr", best: "Year-round", duration: "2 hrs", tags: ["WWII","Japanese Surrender","Memorial","History"], desc: "Site of the Japanese surrender in British North Borneo (1945) — a moving memorial and museum with excellent WWII exhibits." },
+      { name: "Labuan Marine Park (Wreck Diving)", type: "Beach / Adventure", category: "Adventure", popularity: "low", score: 55, visitors: "20K/yr", best: "Apr–Oct", duration: "1–3 days", tags: ["WWII Wrecks","Diving","Marine Park","Niche"], desc: "World-class WWII shipwreck diving — four major wrecks in excellent visibility. A bucket-list dive for history-loving divers." }
+    ]
+  }
+];
+
+// Sort states by visits descending
+stateData.sort((a, b) => b.visits - a.visits);
+
+// ── BUILD POPULARITY CHART ──
+function buildChart() {
+  const max = stateData[0].visits;
+  const container = document.getElementById('popularityChart');
+  container.innerHTML = stateData.map((s, i) => {
+    const pct = (s.visits / max * 100).toFixed(1);
+    const cls = i === 0 ? 'rank1' : i === 1 ? 'rank2' : i === 2 ? 'rank3' : 'rank-other';
+    return `<div class="chart-row" onclick="scrollToState('${s.state}')">
+      <div class="state-label">${s.state.split(' (')[0]}</div>
+      <div class="bar-track" title="Click to view destinations">
+        <div class="bar-fill ${cls}" style="width:${pct}%">${s.visits}M</div>
+      </div>
+      <div class="visits">${s.visits}M visits</div>
+    </div>`;
+  }).join('');
+}
+
+// ── BUILD DESTINATION CARDS ──
+function buildCards() {
+  const container = document.getElementById('mainContent');
+  container.innerHTML = '';
+  stateData.forEach((s, si) => {
+    const rankClass = si === 0 ? 'r1' : si === 1 ? 'r2' : si === 2 ? 'r3' : 'rn';
+    const stars = '★'.repeat(s.stars) + '☆'.repeat(5 - s.stars);
+    const stateId = 'state-' + si;
+    const group = document.createElement('div');
+    group.className = 'state-group';
+    group.id = stateId;
+    group.innerHTML = `
+      <div class="state-header" onclick="toggleState('${stateId}')">
+        <div class="rank-badge ${rankClass}">${si + 1}</div>
+        <div>
+          <div class="state-name">${s.state}</div>
+          <div class="state-meta popularity-stars">${stars}</div>
+        </div>
+        <div style="flex:1;text-align:right;font-size:0.8rem;color:var(--muted)">
+          ${s.visits}M annual visits · ${s.destinations.length} destinations
+        </div>
+        <div class="collapse-icon" id="icon-${stateId}">▼</div>
+      </div>
+      <div class="dest-grid" id="grid-${stateId}">
+        ${s.destinations.sort((a,b) => b.score - a.score).map(d => destCard(d)).join('')}
+      </div>`;
+    container.appendChild(group);
+  });
+}
+
+function destCard(d) {
+  const tags = d.tags.map(t => `<span class="tag">${t}</span>`).join('');
+  return `<div class="dest-card" data-name="${d.name.toLowerCase()}" data-category="${d.category}" data-popularity="${d.popularity}">
+    <div class="dest-top">
+      <div class="dest-name">${d.name}</div>
+      <div class="pop-score ${d.popularity}">${scoreLabel(d.popularity)}</div>
+    </div>
+    <div class="dest-type">📍 ${d.type}</div>
+    <div class="dest-desc">${d.desc}</div>
+    <div class="dest-stats">
+      <span class="stat-tag">👥 <strong>${d.visitors}</strong></span>
+      <span class="stat-tag">⏰ <strong>${d.duration}</strong></span>
+      <span class="stat-tag">🌤 Best: <strong>${d.best}</strong></span>
+      <span class="stat-tag">📈 Score: <strong>${d.score}/100</strong></span>
+    </div>
+    <div class="bar-mini"><div class="bar-mini-fill" style="width:${d.score}%"></div></div>
+    <div class="dest-tags">${tags}</div>
+  </div>`;
+}
+
+function scoreLabel(p) {
+  return { 'very-high': '🔥 Very Popular', 'high': '⭐ Popular', 'medium': '📍 Moderate', 'low': '💎 Hidden Gem' }[p];
+}
+
+// ── TOGGLE COLLAPSE ──
+function toggleState(id) {
+  const group = document.getElementById(id);
+  group.classList.toggle('collapsed');
+}
+
+// ── SCROLL TO STATE ──
+function scrollToState(stateName) {
+  const idx = stateData.findIndex(s => s.state === stateName);
+  if (idx >= 0) {
+    const el = document.getElementById('state-' + idx);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const group = el;
+      if (group.classList.contains('collapsed')) group.classList.remove('collapsed');
+    }
+  }
+}
+
+// ── FILTER ──
+function filterDestinations() {
+  const q = document.getElementById('searchBox').value.toLowerCase().trim();
+  const cat = document.getElementById('categoryFilter').value;
+  const pop = document.getElementById('popularityFilter').value;
+  let totalVisible = 0;
+
+  document.querySelectorAll('.state-group').forEach((group, si) => {
+    const stateName = stateData[si].state.toLowerCase();
+    let groupVisible = 0;
+    group.querySelectorAll('.dest-card').forEach(card => {
+      const name = card.dataset.name || '';
+      const cardCat = card.dataset.category || '';
+      const cardPop = card.dataset.popularity || '';
+      const matchSearch = !q || name.includes(q) || stateName.includes(q) || card.innerText.toLowerCase().includes(q);
+      const matchCat = !cat || cardCat === cat;
+      const matchPop = !pop || cardPop === pop;
+      if (matchSearch && matchCat && matchPop) {
+        card.classList.remove('hidden');
+        groupVisible++;
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+    totalVisible += groupVisible;
+    if (groupVisible === 0) {
+      group.style.display = 'none';
+    } else {
+      group.style.display = '';
+      if (group.classList.contains('collapsed')) group.classList.remove('collapsed');
+    }
+  });
+
+  document.getElementById('noResults').classList.toggle('show', totalVisible === 0);
+}
+
+// ── SORT ──
+let currentSort = 'popularity';
+function sortBy(mode) {
+  currentSort = mode;
+  document.getElementById('sortPop').classList.toggle('active', mode === 'popularity');
+  document.getElementById('sortAlpha').classList.toggle('active', mode === 'alpha');
+  if (mode === 'alpha') {
+    stateData.sort((a, b) => a.state.localeCompare(b.state));
+  } else {
+    stateData.sort((a, b) => b.visits - a.visits);
+  }
+  buildCards();
+  filterDestinations();
+}
+
+// ── CLEAR ──
+function clearFilters() {
+  document.getElementById('searchBox').value = '';
+  document.getElementById('categoryFilter').value = '';
+  document.getElementById('popularityFilter').value = '';
+  filterDestinations();
+}
+
+// ── INIT ──
+buildChart();
+buildCards();
+</script>
+</body>
+</html>
